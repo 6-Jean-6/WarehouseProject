@@ -1,0 +1,25 @@
+
+services:
+  api:
+    build:
+      context: ./WarehouseApi
+      dockerfile: Dockerfile
+    ports:
+      - "5092:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      Jwt__Key: ${JWT_KEY}
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ./WarehouseClient
+      dockerfile: Dockerfile
+    ports:
+      - "5093:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ApiBaseUrl: http://api:8080/
+    depends_on:
+      - api
+    restart: unless-stopped

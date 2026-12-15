@@ -1,0 +1,144 @@
+
+@page "/products"
+@using WarehouseClient.Services
+@inject ProductApiService Api
+
+<PageTitle>Склад</PageTitle>
+
+<h3>Управление складом</h3>
+
+<button class="btn btn-primary mb-3" @onclick="LoadProducts">
+    Обновить список
+</button>
+
+<h5>Добавить товар</h5>
+
+<div class="row mb-3">
+    <div class="col"><input class="form-control" placeholder="Название" @bind="newName" /></div>
+    <div class="col"><input class="form-control" type="number" placeholder="Цена" @bind="newPrice" /></div>
+    <div class="col"><input class="form-control" type="number" placeholder="Количество" @bind="newQuantity" /></div>
+    <div class="col"><button class="btn btn-success" @onclick="AddProduct">Добавить</button></div>
+</div>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <p>@message</p>
+}
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>ID</th><th>Название</th><th>Цена</th>
+            <th>Количество</th><th>Поставщик</th><th>Действия</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in products)
+        {
+            <tr>
+                <td>@p.Id</td>
+                <td>@p.Name</td>
+                <td>@p.Price</td>
+                <td>@p.Quantity</td>
+                <td>@p.SupplierName</td>
+                <td>
+                    <button class="btn btn-warning btn-sm" @onclick="() => EditProduct(p)">
+                        Изменить
+                    </button>
+                    <button class="btn btn-danger btn-sm" @onclick="() => DeleteProduct(p.Id)">
+                        Удалить
+                    </button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (editingId.HasValue)
+{
+    <h5>Редактирование товара</h5>
+    <input class="form-control mb-2" @bind="editName" />
+    <input class="form-control mb-2" type="number" @bind="editPrice" />
+    <input class="form-control mb-2" type="number" @bind="editQuantity" />
+    <button class="btn btn-primary" @onclick="SaveEdit">Сохранить</button>
+}
+
+@code {
+    private List<ProductDto> products = new();
+    private string newName = "";
+    private decimal newPrice;
+    private int newQuantity;
+    private string message = "";
+
+    private int? editingId;
+    private string editName = "";
+    private decimal editPrice;
+    private int editQuantity;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        try
+        {
+            products = await Api.GetAllAsync();
+        }
+        catch
+        {
+            message = "Не удалось загрузить товары. Проверьте вход и работу API.";
+        }
+    }
+
+    private async Task AddProduct()
+    {
+        bool ok = await Api.CreateAsync(new CreateProductDto
+        {
+            Name = newName,
+            Price = newPrice,
+            Quantity = newQuantity
+        });
+
+        message = ok ? "Товар добавлен!" : "Ошибка добавления.";
+        if (ok)
+        {
+            newName = "";
+            newPrice = 0;
+            newQuantity = 0;
+            await LoadProducts();
+        }
+    }
+
+    private void EditProduct(ProductDto p)
+    {
+        editingId = p.Id;
+        editName = p.Name;
+        editPrice = p.Price;
+        editQuantity = p.Quantity;
+    }
+
+    private async Task SaveEdit()
+    {
+        if (!editingId.HasValue) return;
+
+        bool ok = await Api.UpdateAsync(editingId.Value, new UpdateProductDto
+        {
+            Name = editName,
+            Price = editPrice,
+            Quantity = editQuantity
+        });
+
+        message = ok ? "Товар обновлён!" : "Ошибка обновления.";
+        editingId = null;
+        await LoadProducts();
+    }
+
+    private async Task DeleteProduct(int id)
+    {
+        bool ok = await Api.DeleteAsync(id);
+        message = ok ? "Товар удалён!" : "Не удалось удалить товар.";
+        await LoadProducts();
+    }
+}

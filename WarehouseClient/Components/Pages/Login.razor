@@ -1,0 +1,46 @@
+
+@page "/login"
+@using WarehouseClient.Services
+@inject AuthApiService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Вход на склад</PageTitle>
+
+<h3>Вход в систему склада</h3>
+
+<div class="col-md-4">
+    <div class="mb-3">
+        <label>Логин</label>
+        <input class="form-control" @bind="username" />
+    </div>
+
+    <div class="mb-3">
+        <label>Пароль</label>
+        <input type="password" class="form-control" @bind="password" />
+    </div>
+
+<button class="btn btn-primary" @onclick="LoginUser">
+        Войти
+    </button>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <p class="text-danger mt-3">@error</p>
+    }
+</div>
+
+@code {
+    private string username = "";
+    private string password = "";
+    private string error = "";
+
+    private async Task LoginUser()
+    {
+        bool success = await Auth.LoginAsync(username, password);
+
+        if (success)
+            Navigation.NavigateTo("/products");
+        else
+            error = "Неверный логин или пароль.";
+    }
+}

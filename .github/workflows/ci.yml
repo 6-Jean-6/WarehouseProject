@@ -1,0 +1,48 @@
+
+name: Warehouse CI/CD
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore API
+        run: dotnet restore WarehouseApi/WarehouseApi.csproj
+
+      - name: Build API
+        run: dotnet build WarehouseApi/WarehouseApi.csproj --configuration Release --no-restore
+
+      - name: Restore Blazor
+        run: dotnet restore WarehouseClient/WarehouseClient.csproj
+
+      - name: Build Blazor
+        run: dotnet build WarehouseClient/WarehouseClient.csproj --configuration Release --no-restore
+
+      - name: Run tests
+        run: dotnet test WarehouseTests/WarehouseTests.csproj --configuration Release
+
+      - name: Publish API
+        run: dotnet publish WarehouseApi/WarehouseApi.csproj -c Release -o ./publish/api
+
+      - name: Publish Blazor
+        run: dotnet publish WarehouseClient/WarehouseClient.csproj -c Release -o ./publish/client
+
+      - name: Upload published applications
+        uses: actions/upload-artifact@v4
+        with:
+          name: warehouse-applications
+          path: publish/
