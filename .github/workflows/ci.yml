@@ -35,8 +35,12 @@ jobs:
       - name: Build Blazor
         run: dotnet build WarehouseClient/WarehouseClient.csproj --configuration Release --no-restore
 
+     
       - name: Run tests
+        env:
+          Jwt__Key: Test-Only-JWT-Key-123456789012345678901234
         run: dotnet test WarehouseTests/WarehouseTests.csproj --configuration Release
+
 
       - name: Publish API
         run: dotnet publish WarehouseApi/WarehouseApi.csproj -c Release -o ./publish/api
