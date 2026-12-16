@@ -1,31 +1,23 @@
 
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace WarehouseTests.Integration;
 
 public class ApiTests : IClassFixture<WebApplicationFactory<Program>>, IDisposable
 {
-    private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
+    private readonly WebApplicationFactory<Program> _factory;
+
+    private const string TestJwtKey =
+        "Test-Only-JWT-Key-123456789012345678901234";
 
     public ApiTests(WebApplicationFactory<Program> factory)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureAppConfiguration((context, config) =>
-            {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Jwt:Key"] = "Test-Only-JWT-Key-123456789012345678901234",
-                    ["Jwt:Issuer"] = "WarehouseApi",
-                    ["Jwt:Audience"] = "WarehouseClient"
-                });
-            });
-        });
+        Environment.SetEnvironmentVariable("Jwt__Key", TestJwtKey);
 
+        _factory = factory;
         _client = _factory.CreateClient();
     }
 
@@ -41,5 +33,6 @@ public class ApiTests : IClassFixture<WebApplicationFactory<Program>>, IDisposab
     {
         _client.Dispose();
         _factory.Dispose();
+        Environment.SetEnvironmentVariable("Jwt__Key", null);
     }
 }
