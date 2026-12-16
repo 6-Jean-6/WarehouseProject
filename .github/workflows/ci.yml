@@ -39,7 +39,13 @@ jobs:
       - name: Run tests
         env:
           Jwt__Key: Test-Only-JWT-Key-123456789012345678901234
-        run: dotnet test WarehouseTests/WarehouseTests.csproj --configuration Release
+        run: |
+          if [ -z "$Jwt__Key" ]; then
+            echo "JWT KEY IS MISSING IN GITHUB ACTIONS"
+            exit 1
+          fi
+          echo "JWT KEY IS PRESENT IN GITHUB ACTIONS"
+          dotnet test WarehouseTests/WarehouseTests.csproj --configuration Release
 
 
       - name: Publish API
